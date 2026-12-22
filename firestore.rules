@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /gifts/{code} {
+      // Cualquiera puede abrir un regalo si conoce su código, pero nadie puede listarlos todos.
+      allow get: if true;
+      allow list: if false;
+      allow create: if code.matches('NAV-[A-Z0-9]{5}')
+        && request.resource.data.keys().hasOnly(['para','de','tipo','creado','abiertoEn'])
+        && request.resource.data.para is string && request.resource.data.para.size() <= 30
+        && request.resource.data.de is string && request.resource.data.de.size() <= 30
+        && request.resource.data.tipo is string && request.resource.data.tipo.size() <= 12;
+      // Solo se permite marcar el regalo como abierto.
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['abiertoEn']);
+      allow delete: if false;
+    }
+  }
+}
